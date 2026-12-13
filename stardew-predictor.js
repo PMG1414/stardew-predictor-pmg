@@ -3395,8 +3395,10 @@ window.onload = function () {
 		save.hasFurnaceRecipe = false;
 		save.hasSpecialCharm = false;
 		save.leoMoved = false;
+		save.raccoonTreeFallen = false;
 		save.hasGarbageBook = false;
 		save.gotMysteryBook = false;
+		save.farmingMastery = [false];
 		save.useLegacyRandom = false;
 		save.hardmodeMines = false;
 		save.qiCropsActive = false;
@@ -3476,7 +3478,9 @@ window.onload = function () {
 					mysteryBoxesOpened = 0,
 					ticketPrizesClaimed = 0,
 					timesEnchanted = 0,
-					trashCansChecked = 0;
+					trashCansChecked = 0,
+					farmingMastery = false;
+				save.farmingMastery = [];
 				$(xmlDoc).find('SaveGame > player > stats > Values > item').each(function() {
 					var key = $(this).find('key > string').text();
 					var value = $(this).find('value > *').text();
@@ -3496,6 +3500,10 @@ window.onload = function () {
 						if (Number(value) > 0) {
 							save.hasGarbageBook = true;
 						}
+					} else if (key === 'mastery_0') {
+						if (Number(value) > 0) {
+							farmingMastery = true;
+						}
 					}
 				});
 				save.geodesCracked.push(geodesCracked);
@@ -3503,12 +3511,14 @@ window.onload = function () {
 				save.ticketPrizesClaimed.push(ticketPrizesClaimed);
 				save.timesEnchanted.push(timesEnchanted);
 				save.trashCansChecked.push(trashCansChecked);
+				save.farmingMastery.push(farmingMastery);
 				$(xmlDoc).find('farmhands > Farmer').each(function() {
 					var name = $(this).find('name').html();
 					var user = $(this).find('userID').text();
 					geodesCracked = 0;
 					mysteryBoxesOpened = 0;
 					timesEnchanted = 0;
+					farmingMastery = false;
 					if (name !== '' || user !== '') {
 						save.names.push(name);
 						save.gender.push($(this).children('gender').first().text());
@@ -3526,6 +3536,10 @@ window.onload = function () {
 								timesEnchanted = Number(value);
 							} else if (key === 'trashCansChecked') {
 								trashCansChecked = Number(value);
+							} else if (key === 'mastery_0') {
+								if (Number(value) > 0) {
+									farmingMastery = true;
+								}
 							}
 						});
 						save.geodesCracked.push(geodesCracked);
@@ -3533,6 +3547,7 @@ window.onload = function () {
 						save.ticketPrizesClaimed.push(ticketPrizesClaimed);
 						save.timesEnchanted.push(timesEnchanted);
 						save.trashCansChecked.push(trashCansChecked);
+						save.farmingMastery.push(farmingMastery);
 					}
 				});
 				// some other things that 1.6 adds/changes are good to put here
@@ -3647,6 +3662,8 @@ window.onload = function () {
 					save.gotMysteryBook = true;
 				} else if (id === 'leoMoved') {
 					save.leoMoved = true;
+				} else if (id === 'raccoonTreeFallen') {
+					save.raccoonTreeFallen = true;
 				}
 			});
 			save.theaterUnlocked = (sawTheater && !sawJojaTheater);
@@ -3979,7 +3996,8 @@ window.onload = function () {
 		// Assumes there are also browse buttons which can be used to find current offset
 		var field = element.id.split('-');
 		var tab = field[0];
-		var offset = Number($("#" + tab + "-next").val()) - 20;
+		var step = tab === "geode" ? 100 : 20;
+		var offset = Number($("#" + tab + "-next").val()) - step;
 		updateTab(tab, false, offset);
 	}
 
@@ -5810,6 +5828,181 @@ window.onload = function () {
 		return output;
 	}
 
+	function rollGeodesAt(numCracked, whichPlayer) {
+		var item, itemQty, couldBeHat, couldBeBeans, couldBeBeansTrove;
+		var rng, rngTrove, c, roll, next, qty;
+				couldBeHat = false;
+				item = ['Stone', 'Stone', 'Stone', 'Stone'];
+				itemQty = [1, 1, 1, 1];
+				if (compareSemVer(save.version, "1.6") >= 0) {
+					if (typeof(save.mp_ids) !== 'undefined') {
+						rng = new CSRandom(getRandomSeed(numCracked, save.gameID/2, bigIntToSigned32(save.mp_ids[whichPlayer])/2));
+						rngTrove = new CSRandom(getRandomSeed(numCracked, save.gameID/2, bigIntToSigned32(save.mp_ids[whichPlayer])/2));
+					} else {
+						rng = new CSRandom(getRandomSeed(numCracked, save.gameID/2, 0));
+						rngTrove = new CSRandom(getRandomSeed(numCracked, save.gameID/2, 0));
+						$('#geode-note').html('Note: No players found; predictions will not be reliable for game version >= 1.6');
+					}
+				} else {
+					rng = new CSRandom(numCracked + save.gameID / 2);
+					rngTrove = new CSRandom(numCracked + save.gameID / 2);
+				}
+				if (compareSemVer(save.version, "1.4") >= 0) {
+					// 1.4 added a bunch of extra random calls to prime the RNG to counter repeating patterns
+					var i, j, prewarm_amount2 = rng.Next(1,10);
+					rngTrove.Next();
+					for (j = 0; j < prewarm_amount2; j++) {
+						rng.NextDouble();
+						rngTrove.NextDouble();
+					}
+					prewarm_amount2 = rng.Next(1,10);
+					rngTrove.Next();
+					for (i = 0; i < prewarm_amount2; i++) {
+						rng.NextDouble();
+						rngTrove.NextDouble();
+					}
+					// The Qi Bean check.
+					couldBeBeans = false;
+					couldBeBeansTrove = false;
+					if (compareSemVer(save.version, "1.5") >= 0) {
+						couldBeBeans = (rng.NextDouble() < 0.1);
+						couldBeBeansTrove = (rngTrove.NextDouble() < 0.1);
+					}
+					// Rolling troves and coconuts now
+					c = rngTrove.NextDouble();
+					item.push(save.objects[save.geodeContents[275][Math.floor(c*save.geodeContents[275].length)]].name);
+					itemQty.push(1);
+
+					if (compareSemVer(save.version, "1.5") >= 0) {
+						couldBeHat = (c < 0.05);
+						roll = Math.floor(rngTrove.NextDouble()*save.geodeContents[791].length);
+						qty = (roll === 2 || roll == 3 || roll == 6) ? 5 : 1;
+						item.push(save.objects[save.geodeContents[791][roll]].name);
+						itemQty.push(qty);
+					}
+				}
+				// 1.6 reversed the check for ores vs minerals and also when prismatic shard is rolled
+				var getGoodStuff = false;
+				roll = rng.NextDouble();
+				if (compareSemVer(save.version, "1.6") >= 0) {
+					getGoodStuff = (roll < 0.5);
+				} else {
+					getGoodStuff = !(roll < 0.5);
+				}
+				if (getGoodStuff) {
+					next = rng.NextDouble();
+					item[0] = save.objects[save.geodeContents[535][Math.floor(next*save.geodeContents[535].length)]].name;
+					item[1] = save.objects[save.geodeContents[536][Math.floor(next*save.geodeContents[536].length)]].name;
+					item[2] = save.objects[save.geodeContents[537][Math.floor(next*save.geodeContents[537].length)]].name;
+					if (compareSemVer(save.version, "1.6") >= 0) {
+						if (next < 0.008 && numCracked > 15) {
+							item[3] = save.objects["_74"].name;
+						} else {
+							item[3] = save.objects[save.geodeContents[749][Math.floor(rng.Next(save.geodeContents[749].length))]].name;
+						}
+					} else {
+						if (rng.NextDouble() < 0.008 && numCracked > 15) {
+							item[3] = save.objects["_74"].name;
+						} else {
+							item[3] = save.objects[save.geodeContents[749][Math.floor(next*save.geodeContents[749].length)]].name;
+						}
+					}
+				} else {
+					qty = rng.Next(3)*2 + 1;
+					if (rng.NextDouble() < 0.1) { qty = 10; }
+					if (rng.NextDouble() < 0.01) { qty = 20; }
+					if (rng.NextDouble() < 0.5) {
+						c = rng.Next(4);
+						if (c < 2) {
+							item[0] = save.objects["_390"].name;
+							itemQty[0] = qty;
+							item[1] = item[0];
+							itemQty[1] = qty;
+							item[2] = item[0];
+							itemQty[2] = qty;
+							item[3] = item[0];
+							itemQty[3] = qty;
+						} else if (c === 2) {
+							item[0] = save.objects["_330"].name;
+							itemQty[0] = 1;
+							item[1] = item[0];
+							item[2] = item[0];
+							item[3] = item[0];
+						} else {
+							item[0] = save.objects["_86"].name;
+							itemQty[0] = 1;
+							item[1] = save.objects["_84"].name;
+							item[2] = save.objects["_82"].name;
+							item[3] = save.objects["_" +  ((compareSemVer(save.version, "1.3") >= 0) ? (82 + rng.Next(3) * 2): 82)].name;
+						}
+					} else {
+						next = rng.NextDouble();
+						// plain geode (535)
+						c = Math.floor(next*3);
+						if (c === 0) {
+							item[0] = save.objects["_378"].name;
+							itemQty[0] = qty;
+						} else if (c === 1) {
+							item[0] = save.objects[(save.deepestMineLevel > 25) ? "_380" : "_378"].name;
+							itemQty[0] = qty;
+						} else {
+							item[0] = save.objects["_382"].name;
+							itemQty[0] = qty;
+						}
+						// frozen geode (536)
+						c = Math.floor(next*4);
+						if (c === 0) {
+							item[1] = save.objects["_378"].name;
+							itemQty[1] = qty;
+						} else if (c === 1) {
+							item[1] = save.objects["_380"].name;
+							itemQty[1] = qty;
+						} else if (c === 2) {
+							item[1] = save.objects["_382"].name;
+							itemQty[1] = qty;
+						} else {
+							item[1] = save.objects[(save.deepestMineLevel > 75) ? "_384" : "_380"].name;
+							itemQty[1] = qty;
+						}
+						// magma & omni geodes
+						c = Math.floor(next*5);
+						if (c === 0) {
+							item[2] = save.objects["_378"].name;
+							item[3] = item[2];
+							itemQty[2] = qty;
+							itemQty[3] = itemQty[2];
+						} else if (c === 1) {
+							item[2] = save.objects["_380"].name;
+							item[3] = item[2];
+							itemQty[2] = qty;
+							itemQty[3] = itemQty[2];
+						} else if (c === 2) {
+							item[2] = save.objects["_382"].name;
+							item[3] = item[2];
+							itemQty[2] = qty;
+							itemQty[3] = itemQty[2];
+						} else if (c === 3) {
+							item[2] = save.objects["_384"].name;
+							item[3] = item[2];
+							itemQty[2] = qty;
+							itemQty[3] = itemQty[2];
+						} else {
+							item[2] = save.objects["_386"].name;
+							item[3] = item[2];
+							itemQty[2] = Math.floor(qty/2 + 1);
+							itemQty[3] = itemQty[2];
+						}
+					}
+				}
+			return {
+			item: item,
+			itemQty: itemQty,
+			couldBeHat: couldBeHat,
+			couldBeBeans: couldBeBeans,
+			couldBeBeansTrove: couldBeBeansTrove
+		};
+	}
+
 	function predictGeodes(isSearch, offset) {
 		// logic from StardewValley.Utility.getTreasureFromGeode()
 		var output = '',
@@ -5832,7 +6025,7 @@ window.onload = function () {
 			searchEnd,
 			searchResults,
 			count,
-			pageSize = 20,
+			pageSize = 100,
 			numColumns = 4,
 			rng,
 			rngTrove;
@@ -5863,10 +6056,8 @@ window.onload = function () {
 			$('#geode-player').hide();
 		}
 		if (isSearch && typeof(offset) !== 'undefined' && offset !== '') {
-			$('#geode-prev-100').prop("disabled", true);
 			$('#geode-prev').prop("disabled", true);
 			$('#geode-next').prop("disabled", true);
-			$('#geode-next-100').prop("disabled", true);
 			$('#geode-reset').html("Clear Search Results &amp; Reset Browsing");
 			// Note we are using the regexp matcher due to wanting to ignore case. The table header references offset still
 			// so that it appears exactly as was typed in by the user.
@@ -6106,27 +6297,20 @@ window.onload = function () {
 			output += '<tr><td colspan="' + (numColumns + 1) + '" class="count">Found ' + count + ' matching instance(s) of ' +
 				Object.keys(searchResults).length + ' matching item(s)</td></tr>\n';
 		} else {
-			if (typeof(offset) === 'undefined') {
-				offset = pageSize * Math.floor(save.geodesCracked[whichPlayer] / pageSize);
+			var consumed = save.geodesCracked[whichPlayer] || 0;
+			if (typeof(offset) === 'undefined' || offset < consumed) {
+				offset = consumed;
 			}
-			if (offset < pageSize) {
+			if (offset <= consumed) {
 				$('#geode-prev').prop("disabled", true);
 			} else {
-				$('#geode-prev').val(offset - pageSize);
+				$('#geode-prev').val(Math.max(consumed, offset - pageSize));
 				$('#geode-prev').prop("disabled", false);
-			}
-			if (offset < 100) {
-				$('#geode-prev-100').prop("disabled", true);
-			} else {
-				$('#geode-prev-100').val(offset - 100);
-				$('#geode-prev-100').prop("disabled", false);
 			}
 			$('#geode-reset').val('reset');
 			$('#geode-reset').html("Reset Browsing");
 			$('#geode-next').val(offset + pageSize);
 			$('#geode-next').prop("disabled", false);
-			$('#geode-next-100').val(offset + 100);
-			$('#geode-next-100').prop("disabled", false);
 			// Reset search fields too
 			$('#geode-search-text').val('');
 			$('#geode-search-range').val(200);
@@ -6158,169 +6342,12 @@ window.onload = function () {
 			// Artifact Troves & Golden Coconuts sill require special handling
 			for (g = 1; g <= pageSize; g++) {
 				numCracked = offset + g;
-				couldBeHat = false;
-				item = ['Stone', 'Stone', 'Stone', 'Stone'];
-				itemQty = [1, 1, 1, 1];
-				if (compareSemVer(save.version, "1.6") >= 0) {
-					if (typeof(save.mp_ids) !== 'undefined') {
-						rng = new CSRandom(getRandomSeed(numCracked, save.gameID/2, bigIntToSigned32(save.mp_ids[whichPlayer])/2));
-						rngTrove = new CSRandom(getRandomSeed(numCracked, save.gameID/2, bigIntToSigned32(save.mp_ids[whichPlayer])/2));
-					} else {
-						rng = new CSRandom(getRandomSeed(numCracked, save.gameID/2, 0));
-						rngTrove = new CSRandom(getRandomSeed(numCracked, save.gameID/2, 0));
-						$('#geode-note').html('Note: No players found; predictions will not be reliable for game version >= 1.6');
-					}
-				} else {
-					rng = new CSRandom(numCracked + save.gameID / 2);
-					rngTrove = new CSRandom(numCracked + save.gameID / 2);
-				}
-				if (compareSemVer(save.version, "1.4") >= 0) {
-					// 1.4 added a bunch of extra random calls to prime the RNG to counter repeating patterns
-					var i, j, prewarm_amount2 = rng.Next(1,10);
-					rngTrove.Next();
-					for (j = 0; j < prewarm_amount2; j++) {
-						rng.NextDouble();
-						rngTrove.NextDouble();
-					}
-					prewarm_amount2 = rng.Next(1,10);
-					rngTrove.Next();
-					for (i = 0; i < prewarm_amount2; i++) {
-						rng.NextDouble();
-						rngTrove.NextDouble();
-					}
-					// The Qi Bean check.
-					couldBeBeans = false;
-					couldBeBeansTrove = false;
-					if (compareSemVer(save.version, "1.5") >= 0) {
-						couldBeBeans = (rng.NextDouble() < 0.1);
-						couldBeBeansTrove = (rngTrove.NextDouble() < 0.1);
-					}
-					// Rolling troves and coconuts now
-					c = rngTrove.NextDouble();
-					item.push(save.objects[save.geodeContents[275][Math.floor(c*save.geodeContents[275].length)]].name);
-					itemQty.push(1);
-
-					if (compareSemVer(save.version, "1.5") >= 0) {
-						couldBeHat = (c < 0.05);
-						roll = Math.floor(rngTrove.NextDouble()*save.geodeContents[791].length);
-						qty = (roll === 2 || roll == 3 || roll == 6) ? 5 : 1;
-						item.push(save.objects[save.geodeContents[791][roll]].name);
-						itemQty.push(qty);
-					}
-				}
-				// 1.6 reversed the check for ores vs minerals and also when prismatic shard is rolled
-				var getGoodStuff = false;
-				roll = rng.NextDouble();
-				if (compareSemVer(save.version, "1.6") >= 0) {
-					getGoodStuff = (roll < 0.5);
-				} else {
-					getGoodStuff = !(roll < 0.5);
-				}
-				if (getGoodStuff) {
-					next = rng.NextDouble();
-					item[0] = save.objects[save.geodeContents[535][Math.floor(next*save.geodeContents[535].length)]].name;
-					item[1] = save.objects[save.geodeContents[536][Math.floor(next*save.geodeContents[536].length)]].name;
-					item[2] = save.objects[save.geodeContents[537][Math.floor(next*save.geodeContents[537].length)]].name;
-					if (compareSemVer(save.version, "1.6") >= 0) {
-						if (next < 0.008 && numCracked > 15) {
-							item[3] = save.objects["_74"].name;
-						} else {
-							item[3] = save.objects[save.geodeContents[749][Math.floor(rng.Next(save.geodeContents[749].length))]].name;
-						}
-					} else {
-						if (rng.NextDouble() < 0.008 && numCracked > 15) {
-							item[3] = save.objects["_74"].name;
-						} else {
-							item[3] = save.objects[save.geodeContents[749][Math.floor(next*save.geodeContents[749].length)]].name;
-						}
-					}
-				} else {
-					qty = rng.Next(3)*2 + 1;
-					if (rng.NextDouble() < 0.1) { qty = 10; }
-					if (rng.NextDouble() < 0.01) { qty = 20; }
-					if (rng.NextDouble() < 0.5) {
-						c = rng.Next(4);
-						if (c < 2) {
-							item[0] = save.objects["_390"].name;
-							itemQty[0] = qty;
-							item[1] = item[0];
-							itemQty[1] = qty;
-							item[2] = item[0];
-							itemQty[2] = qty;
-							item[3] = item[0];
-							itemQty[3] = qty;
-						} else if (c === 2) {
-							item[0] = save.objects["_330"].name;
-							itemQty[0] = 1;
-							item[1] = item[0];
-							item[2] = item[0];
-							item[3] = item[0];
-						} else {
-							item[0] = save.objects["_86"].name;
-							itemQty[0] = 1;
-							item[1] = save.objects["_84"].name;
-							item[2] = save.objects["_82"].name;
-							item[3] = save.objects["_" +  ((compareSemVer(save.version, "1.3") >= 0) ? (82 + rng.Next(3) * 2): 82)].name;
-						}
-					} else {
-						next = rng.NextDouble();
-						// plain geode (535)
-						c = Math.floor(next*3);
-						if (c === 0) {
-							item[0] = save.objects["_378"].name;
-							itemQty[0] = qty;
-						} else if (c === 1) {
-							item[0] = save.objects[(save.deepestMineLevel > 25) ? "_380" : "_378"].name;
-							itemQty[0] = qty;
-						} else {
-							item[0] = save.objects["_382"].name;
-							itemQty[0] = qty;
-						}
-						// frozen geode (536)
-						c = Math.floor(next*4);
-						if (c === 0) {
-							item[1] = save.objects["_378"].name;
-							itemQty[1] = qty;
-						} else if (c === 1) {
-							item[1] = save.objects["_380"].name;
-							itemQty[1] = qty;
-						} else if (c === 2) {
-							item[1] = save.objects["_382"].name;
-							itemQty[1] = qty;
-						} else {
-							item[1] = save.objects[(save.deepestMineLevel > 75) ? "_384" : "_380"].name;
-							itemQty[1] = qty;
-						}
-						// magma & omni geodes
-						c = Math.floor(next*5);
-						if (c === 0) {
-							item[2] = save.objects["_378"].name;
-							item[3] = item[2];
-							itemQty[2] = qty;
-							itemQty[3] = itemQty[2];
-						} else if (c === 1) {
-							item[2] = save.objects["_380"].name;
-							item[3] = item[2];
-							itemQty[2] = qty;
-							itemQty[3] = itemQty[2];
-						} else if (c === 2) {
-							item[2] = save.objects["_382"].name;
-							item[3] = item[2];
-							itemQty[2] = qty;
-							itemQty[3] = itemQty[2];
-						} else if (c === 3) {
-							item[2] = save.objects["_384"].name;
-							item[3] = item[2];
-							itemQty[2] = qty;
-							itemQty[3] = itemQty[2];
-						} else {
-							item[2] = save.objects["_386"].name;
-							item[3] = item[2];
-							itemQty[2] = Math.floor(qty/2 + 1);
-							itemQty[3] = itemQty[2];
-						}
-					}
-				}
+				var rolled = rollGeodesAt(numCracked, whichPlayer);
+				item = rolled.item;
+				itemQty = rolled.itemQty;
+				couldBeHat = rolled.couldBeHat;
+				couldBeBeans = rolled.couldBeBeans;
+				couldBeBeansTrove = rolled.couldBeBeansTrove;
 				if (numCracked === save.geodesCracked[whichPlayer] + 1) {
 					tclass = "current";
 				} else if (numCracked <= save.geodesCracked[whichPlayer]) {
@@ -6363,6 +6390,212 @@ window.onload = function () {
 		output += '<tr><td colspan="' + (1 + 2*numColumns) + '" class="legend">Note: <img src="blank.png" class="icon" id="gunther" alt="Need to Donate"> denotes items ' + 'which need to be donated to the ' + wikify('Museum') + '<br/> <img src="blank.png" class="icon" id="icon_b" alt="Could be Qi Beans"> denotes items which will be replaced by ' + wikify('Qi Beans') + ' and <img src="blank.png" class="icon" id="icon_h" alt="Could be Golden Coconut Hat"> denotes items which will be replaced by the ' + wikify('Golden Helmet') + ' if applicable.</td></tr>';
 		output += '</tbody></table>';
 		return output;
+	}
+
+	function rollMysteryAt(numOpened, whichPlayer) {
+		// logic from StardewValley.Utility.getTreasureFromGeode() for mystery boxes
+		// columns: 0 Mystery Box, 1 Golden without Farming Mastery, 2 Golden with Farming Mastery
+		var item = ['None', 'None', 'None'];
+		var itemQty = [1, 1, 1];
+		var noLink = [false, false, false];
+		var basedOnSkill = [false, false, false];
+		var c, rng, roll, rareMod, extraBookChance, i, j, prewarm_amount2, choices;
+		for (c = 0; c < 3; c++) {
+			rareMod = (c === 0 ? 1 : 2);
+			extraBookChance = save.gotMysteryBook ? 0 : 0.0004 * numOpened;
+			if (typeof(save.mp_ids) !== 'undefined') {
+				rng = new CSRandom(getRandomSeed(numOpened, save.gameID / 2, bigIntToSigned32(save.mp_ids[whichPlayer]) / 2));
+			} else {
+				rng = new CSRandom(getRandomSeed(numOpened, save.gameID / 2, 0));
+			}
+			prewarm_amount2 = rng.Next(1, 10);
+			for (j = 0; j < prewarm_amount2; j++) {
+				rng.NextDouble();
+			}
+			prewarm_amount2 = rng.Next(1, 10);
+			for (i = 0; i < prewarm_amount2; i++) {
+				rng.NextDouble();
+			}
+			if (numOpened > 10 || c > 0) {
+				if (c == 2 && rng.NextDouble() < 0.005) {
+					item[c] = "Golden Animal Cracker";
+				} else if (c > 0 && rng.NextDouble() < 0.005) {
+					item[c] = "Auto-Petter";
+				} else if (rng.NextDouble() < (0.002 * rareMod)) {
+					item[c] = save.objects["_279"].name;
+				} else if (rng.NextDouble() < (0.004 * rareMod)) {
+					item[c] = save.objects["_74"].name;
+				} else if (rng.NextDouble() < (0.008 * rareMod)) {
+					item[c] = save.objects["_166"].name;
+				} else if (rng.NextDouble() < (0.01 * rareMod + extraBookChance)) {
+					if (!save.gotMysteryBook) {
+						item[c] = save.objects["_Book_Mystery"].name;
+					} else {
+						choices = ["_PurpleBook", "_Book_Mystery"];
+						item[c] = save.objects[choices[rng.Next(choices.length)]].name;
+					}
+				} else if (rng.NextDouble() < (0.01 * rareMod)) {
+					choices = ["_797", "_373"];
+					item[c] = save.objects[choices[rng.Next(choices.length)]].name;
+				} else if (rng.NextDouble() < (0.01 * rareMod)) {
+					item[c] = "Mystery Hat";
+				} else if (rng.NextDouble() < (0.01 * rareMod)) {
+					item[c] = "Mystery Shirt";
+				} else if (rng.NextDouble() < (0.01 * rareMod)) {
+					item[c] = "Mystery Wallpaper";
+				} else if (rng.NextDouble() < 0.1 || c > 0) {
+					switch (rng.Next(15)) {
+						case 0:
+							item[c] = save.objects["_288"].name;
+							itemQty[c] = 5;
+							break;
+						case 1:
+							item[c] = save.objects["_253"].name;
+							itemQty[c] = 3;
+							break;
+						case 2:
+							if (rng.NextDouble() < .5) {
+								choices = ["_687", "_695"];
+								item[c] = save.objects[choices[rng.Next(choices.length)]].name;
+								basedOnSkill[c] = true;
+							} else {
+								item[c] = save.objects["_242"].name;
+								itemQty[c] = 2;
+							}
+							break;
+						case 3:
+							item[c] = save.objects["_204"].name;
+							itemQty[c] = 2;
+							break;
+						case 4:
+							item[c] = save.objects["_369"].name;
+							itemQty[c] = 20;
+							break;
+						case 5:
+							item[c] = save.objects["_466"].name;
+							itemQty[c] = 20;
+							break;
+						case 6:
+							item[c] = save.objects["_773"].name;
+							itemQty[c] = 2;
+							break;
+						case 7:
+							item[c] = save.objects["_688"].name;
+							itemQty[c] = 3;
+							break;
+						case 8:
+							item[c] = save.objects["_" + rng.Next(628, 634)].name;
+							break;
+						case 9:
+							item[c] = "Seasonal Seeds";
+							itemQty[c] = 20;
+							noLink[c] = true;
+							break;
+						case 10:
+							if (rng.NextDouble() < 0.5) {
+								item[c] = "Ossified Blade";
+							} else {
+								choices = ["_533", "_534"];
+								item[c] = save.objects[choices[rng.Next(choices.length)]].name;
+							}
+							break;
+						case 11:
+							item[c] = save.objects["_621"].name;
+							break;
+						case 12:
+							item[c] = "Mystery Box";
+							itemQty[c] = rng.Next(3, 5);
+							break;
+						case 13:
+							item[c] = save.objects["_SkillBook_" + rng.Next(5)].name;
+							break;
+						case 14:
+							item[c] = "Raccoon Seeds";
+							itemQty[c] = 8;
+							noLink[c] = true;
+							break;
+					}
+				}
+			}
+			if (item[c] == 'None') {
+				switch (rng.Next(14)) {
+					case 0:
+						item[c] = save.objects["_395"].name;
+						itemQty[c] = 3;
+						break;
+					case 1:
+						item[c] = save.objects["_287"].name;
+						itemQty[c] = 5;
+						break;
+					case 2:
+						item[c] = "Seasonal Seeds";
+						itemQty[c] = 8;
+						noLink[c] = true;
+						break;
+					case 3:
+						item[c] = save.objects["_" + rng.Next(727, 734)].name;
+						break;
+					case 4:
+						roll = 217;
+						while (roll == 217) {
+							roll = rng.Next(194, 240);
+						}
+						item[c] = save.objects["_" + roll].name;
+						break;
+					case 5:
+						item[c] = save.objects["_709"].name;
+						itemQty[c] = 10;
+						break;
+					case 6:
+						item[c] = save.objects["_369"].name;
+						itemQty[c] = 10;
+						break;
+					case 7:
+						item[c] = save.objects["_466"].name;
+						itemQty[c] = 10;
+						break;
+					case 8:
+						item[c] = save.objects["_688"].name;
+						break;
+					case 9:
+						item[c] = save.objects["_689"].name;
+						break;
+					case 10:
+						item[c] = save.objects["_770"].name;
+						itemQty[c] = 10;
+						break;
+					case 11:
+						item[c] = "Mixed Flower Seeds";
+						itemQty[c] = 10;
+						break;
+					case 12:
+						if (rng.NextDouble() < 0.4) {
+							switch (rng.Next(4)) {
+								case 0: item[c] = save.objects["_525"].name; break;
+								case 1: item[c] = save.objects["_529"].name; break;
+								case 2: item[c] = save.objects["_888"].name; break;
+								default: item[c] = save.objects["_" + rng.Next(531, 533)].name;
+							}
+						} else {
+							item[c] = "Mystery Box";
+							itemQty[c] = 2;
+						}
+						break;
+					case 13:
+						item[c] = save.objects["_690"].name;
+						break;
+					default:
+						item[c] = save.objects["_382"].name;
+						break;
+				}
+			}
+		}
+		return {
+			item: item,
+			itemQty: itemQty,
+			noLink: noLink,
+			basedOnSkill: basedOnSkill
+		};
 	}
 
 	function predictMysteryBoxes(isSearch, offset) {
@@ -8324,17 +8557,8 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 				var seasonIndex = month % 4;
 				var monthName = save.seasonNames[seasonIndex];
 				var year = 1 + Math.floor(offset / 112);
-				var rng = new CSRandom(getRandomSeed(year * 11, save.gameID, seasonIndex));
-				var possibleDays = [];
-				switch (seasonIndex) {
-					case 0: possibleDays = [11, 12, 21, 22, 25]; break;
-					case 1: possibleDays = [9, 12, 18, 25, 27]; break;
-					case 2: possibleDays = [4, 7, 8, 9, 12, 19, 22, 25]; break;
-					case 3: possibleDays = [5, 11, 12, 19, 22, 24]; break;
-				}
-				var i = rng.Next(possibleDays.length);
-				var days = [ possibleDays[i], possibleDays[Math.floor((i + possibleDays.length/2) % possibleDays.length)] ];
-				days.sort(function(a,b) { return a - b;});
+				var days = booksellerVisitDays(offset);
+				var rng;
 				for (var d = 0; d < days.length; d++) {
 					var dayOfWeek = save.dayNames[(6 + days[d]) % 7]
 					var daysPlayed = offset + days[d] + save.dayAdjust;
@@ -8410,17 +8634,8 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 			var seasonIndex = month % 4;
 			var monthName = save.seasonNames[seasonIndex];
 			var year = 1 + Math.floor(offset / 112);
-			var rng = new CSRandom(getRandomSeed(year * 11, save.gameID, seasonIndex));
-			var possibleDays = [];
-			switch (seasonIndex) {
-				case 0: possibleDays = [11, 12, 21, 22, 25]; break;
-				case 1: possibleDays = [9, 12, 18, 25, 27]; break;
-				case 2: possibleDays = [4, 7, 8, 9, 12, 19, 22, 25]; break;
-				case 3: possibleDays = [5, 11, 12, 19, 22, 24]; break;
-			}
-			var i = rng.Next(possibleDays.length);
-			var days = [ possibleDays[i], possibleDays[Math.floor((i + possibleDays.length/2) % possibleDays.length)] ];
-			days.sort(function(a,b) { return a - b;});
+			var days = booksellerVisitDays(offset);
+			var rng;
 			output += '<table class="output"><thead><tr><th rowspan="2">Bookseller<br/>Items</th>';
 			for (var d = 0; d < days.length; d++) {
 				output += '<th colspan="2" class="multi">' + save.dayNames[(6 + days[d]) % 7] + ' ' +
@@ -9133,6 +9348,9 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 			console.log("Unknown tabID: " + tabID);
 		}
 		document.getElementById('out-' + tabID).innerHTML = output;
+		if (tabID === 'geode' && window.SVP_onGeodeTable) {
+			window.SVP_onGeodeTable();
+		}
 	}
 
 	function initializeHandlers() {
@@ -9154,6 +9372,7 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 			document.getElementById('progress').value = 100;
 			$('#progress-container').hide();
 			$('#output-container').show();
+			if (window.SVP_onMonth) { window.SVP_onMonth(); }
 		} catch(error) {
 			var message = "<h3>Save Parse Error</h3><p>The app was unable to process the save file. This is most likely a bug with the app, so please let the dev know about it. Details below.</p>";
 			$('#parse-error').html(message + '<p class="code">' + error + '<br/>' + error.stack + '</p>');
@@ -9175,9 +9394,10 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 		$('#output-container').hide();
 		$('#progress-container').show();
 		$('#changelog').hide();
-		// There is one player-based select menu that needs to be reset if a new file is loaded.
-		$('#enchant-player-select').empty();
-		$('#enchant-player').hide();
+		// Player menus keep their options between files, so a second save would
+		// reuse the previous farmers. Clear every one before parsing.
+		$('#enchant-player-select, #geode-player-select, #mystery-player-select, #prize-player-select').empty();
+		$('#enchant-player, #geode-player, #mystery-player, #prize-player').hide();
 		reader.onloadstart = function (e) {
 			prog.value = 20;
 		};
@@ -9234,6 +9454,262 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 	// Set advanced example based upon current location:
 	var example_URL = window.location.protocol + '//' + window.location.host + window.location.pathname + $("#advanced_example").text();
 	$("#advanced_example").html('<a href="' + example_URL + '">' + example_URL + '</a>');
+	function booksellerVisitDays(offset) {
+		var seasonIndex = Math.floor(offset / 28) % 4;
+		var year = 1 + Math.floor(offset / 112);
+		var pools = [
+			[11, 12, 21, 22, 25],
+			[9, 12, 18, 25, 27],
+			[4, 7, 8, 9, 12, 19, 22, 25],
+			[5, 11, 12, 19, 22, 24]
+		];
+		var possibleDays = pools[seasonIndex];
+		var rng = new CSRandom(getRandomSeed(year * 11, save.gameID, seasonIndex));
+		var i = rng.Next(possibleDays.length);
+		var days = [possibleDays[i], possibleDays[Math.floor((i + possibleDays.length / 2) % possibleDays.length)]];
+		days.sort(function (a, b) { return a - b; });
+		return days;
+	}
+
+	function controlSnapshot() {
+		var nodes = document.querySelectorAll("#tabset-div button, #tabset-div p.note");
+		var snap = [];
+		var i, kids, k;
+		for (i = 0; i < nodes.length; i++) {
+			kids = [];
+			for (k = 0; k < nodes[i].childNodes.length; k++) {
+				kids.push(nodes[i].childNodes[k]);
+			}
+			snap.push({ el: nodes[i], disabled: nodes[i].disabled, value: nodes[i].value, kids: kids });
+		}
+		return snap;
+	}
+
+	function controlRestore(snap) {
+		var i, k, el;
+		for (i = 0; i < snap.length; i++) {
+			el = snap[i].el;
+			el.disabled = snap[i].disabled;
+			el.value = snap[i].value;
+			while (el.firstChild) {
+				el.removeChild(el.firstChild);
+			}
+			for (k = 0; k < snap[i].kids.length; k++) {
+				el.appendChild(snap[i].kids[k]);
+			}
+		}
+	}
+
+	function calendarCells(html) {
+		var holder = document.createElement("div");
+		holder.innerHTML = html;
+		return holder.querySelectorAll("td");
+	}
+
+	function cellPlain(cell) {
+		var raw = cell.innerHTML.replace(/<img[^>]*>/gi, "").replace(/<br\s*\/?>/gi, "\n");
+		var tmp = document.createElement("div");
+		tmp.innerHTML = raw;
+		return tmp.textContent.replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n").trim();
+	}
+
+	function cellRows(cell) {
+		var copy = cell.cloneNode(true);
+		var empties = copy.querySelectorAll(".none");
+		var rows = [];
+		var pending = null;
+		var i, tmp, img, tipEl, text, row, segments;
+		for (i = 0; i < empties.length; i++) {
+			empties[i].parentNode.removeChild(empties[i]);
+		}
+		segments = copy.innerHTML.split(/<br\s*\/?>|<hr\s*\/?>/i);
+		for (i = 0; i < segments.length; i++) {
+			tmp = document.createElement("div");
+			tmp.innerHTML = segments[i];
+			if (tmp.querySelector(".none")) {
+				continue;
+			}
+			img = tmp.querySelector("img");
+			tipEl = tmp.querySelector("[data-tooltip]");
+			text = tmp.textContent.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+			if (!text) {
+				if (img) {
+					pending = { icon: img.id, iconClass: img.className };
+				}
+				continue;
+			}
+			row = { text: text };
+			if (img) {
+				row.icon = img.id;
+				row.iconClass = img.className;
+				img.parentNode.removeChild(img);
+			} else if (pending) {
+				row.icon = pending.icon;
+				row.iconClass = pending.iconClass;
+			}
+			pending = null;
+			if (tipEl) {
+				row.full = tipEl.getAttribute("data-tooltip").replace(/^All results[^:]*:\s*/, "");
+			}
+			row.html = tmp.innerHTML.replace(/^(\s|&nbsp;)+/, "").replace(/,\s*$/, "");
+			rows.push(row);
+		}
+		return rows;
+	}
+
+	function pushEvent(events, day, layer, text, rows) {
+		events.push({ day: day, layer: layer, text: text, rows: rows || [{ text: text }] });
+	}
+
+	var monthFestivals = {
+		13: "Egg Festival",
+		15: "Desert Festival",
+		16: "Desert Festival",
+		17: "Desert Festival",
+		24: "Flower Dance",
+		39: "Luau",
+		48: "Trout Derby",
+		49: "Trout Derby",
+		56: "Moonlight Jellies",
+		72: "Stardew Valley Fair",
+		83: "Sprit's Eve",
+		92: "Festival of Ice",
+		96: "Squid Fest",
+		97: "Squid Fest",
+		99: "Night Market",
+		100: "Night Market",
+		101: "Night Market",
+		109: "Winter Star"
+	};
+
+	var monthBirthdays = {
+		0: { 4: "Kent", 7: "Lewis", 10: "Vincent", 14: "Haley", 18: "Pam", 20: "Shane", 26: "Pierre", 27: "Emily" },
+		1: { 4: "Jas", 8: "Gus", 10: "Maru", 13: "Alex", 17: "Sam", 19: "Demetrius", 22: "Dwarf", 24: "Willy", 26: "Leo" },
+		2: { 2: "Penny", 5: "Elliott", 11: "Jodi", 13: "Abigail", 15: "Sandy", 18: "Marnie", 21: "Robin", 24: "George" },
+		3: { 1: "Krobus", 3: "Linus", 7: "Caroline", 10: "Sebastian", 14: "Harvey", 17: "Wizard", 20: "Evelyn", 23: "Leah", 26: "Clint" }
+	};
+
+	function collectMonth(offset) {
+		var events = [];
+		var snap = controlSnapshot();
+		var cells, i, day, plain, rows, cell;
+		try {
+			cells = calendarCells(predictCrane(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				plain = cellPlain(cell);
+				if (plain.indexOf("Game In Use") === -1) { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "crane", "(Game In Use)", [{ icon: "movie_gs", iconClass: "tall", text: "In use" }]);
+			}
+			cells = calendarCells(predictTrash(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				rows = cellRows(cell);
+				if (!rows.length) { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "trash", cellPlain(cell).replace(/\s*\n\s*/g, " "), rows);
+			}
+			cells = calendarCells(predictMines(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				rows = cellRows(cell);
+				if (!rows.length) { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "mines", "", rows);
+			}
+			cells = calendarCells(predictNight(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				rows = cellRows(cell);
+				if (cells[i].querySelector(".wind") && !save.raccoonTreeFallen) {
+					rows.push({ icon: "stump", iconClass: "mid", text: "Possible windstorm" });
+				}
+				if (!rows.length) { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "night", "", rows);
+			}
+			cells = calendarCells(predictStatues(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				rows = cellRows(cell);
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				var blessRows = [];
+				var dwarfRows = [];
+				for (var r = 0; r < rows.length; r++) {
+					if (rows[r].icon === "bless_r" || rows[r].icon === "bless_nr") {
+						rows[r].rain = rows[r].icon === "bless_r";
+						blessRows.push(rows[r]);
+					} else {
+						dwarfRows.push(rows[r]);
+					}
+				}
+				if (blessRows.length) { pushEvent(events, day, "statue", "", blessRows); }
+				if (dwarfRows.length) { pushEvent(events, day, "dwarf", "", dwarfRows); }
+			}
+			cells = calendarCells(predictTrains(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				plain = cellPlain(cell).replace(/\s*\n\s*/g, " ");
+				if (plain.indexOf("Train at") !== 0) { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "train", plain, [{ icon: "train", iconClass: "event", text: plain.replace(/^Train at /, "") }]);
+			}
+			cells = calendarCells(predictGreenRain(false, offset));
+			for (i = 0; i < cells.length; i++) {
+				cell = cells[i].querySelector(".cell");
+				if (!cell) { continue; }
+				plain = cellPlain(cell);
+				if (plain !== "Sun" && plain !== "Rain" && plain !== "Storm" && plain !== "Green Rain") { continue; }
+				day = parseInt(cells[i].querySelector(".date").textContent, 10);
+				pushEvent(events, day, "weather", plain, [{ icon: plain === "Sun" ? "w_sun" : "w_rain", iconClass: "icon", text: plain }]);
+			}
+		} finally {
+			controlRestore(snap);
+		}
+		var seasonIndex = Math.floor(offset / 28) % 4;
+		var year = 1 + Math.floor(offset / 112);
+		var dom, absolute, who, visits;
+		for (dom = 1; dom <= 28; dom++) {
+			absolute = offset + dom;
+			if (monthFestivals.hasOwnProperty(absolute % 112)) {
+				pushEvent(events, dom, "festival", monthFestivals[absolute % 112]);
+			}
+			who = monthBirthdays[seasonIndex][dom];
+			if (!who) { continue; }
+			if (who === "Kent" && year === 1) { continue; }
+			if (who === "Leo" && !save.leoMoved) { continue; }
+			pushEvent(events, dom, "birthday", who);
+		}
+		visits = booksellerVisitDays(offset);
+		for (i = 0; i < visits.length; i++) {
+			pushEvent(events, visits[i], "bookseller", "Bookseller");
+		}
+		return {
+			offset: offset,
+			season: save.seasonNames[seasonIndex],
+			year: year,
+			events: events
+		};
+	}
+
+	window.SVP_MONTH = {
+		collect: collectMonth,
+		save: function () { return save; }
+	};
+	window.SVP_GEODE = {
+		roll: rollGeodesAt,
+		rollMystery: rollMysteryAt,
+		save: function () { return save; },
+		compare: compareSemVer
+	};
+	document.dispatchEvent(new CustomEvent('svp-ready'));
 	// Run output immediately if an ID was given in the URL
 	if ($.QueryString.hasOwnProperty("gameid")) {
 		updateOutput();
