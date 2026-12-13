@@ -563,3 +563,18 @@ img#sea_3 {
 [data-tooltip]:not([data-tooltip-persistent]):before {
 	pointer-events: none;
 }
+#lang-toggle {
+	float: right;
+	margin: 4px 8px 0 12px;
+	padding: 6px 14px;
+	font-weight: bold;
+	font-size: 16px;
+	color: #603000;
+	background-color: #eecc99;
+	border: 2px solid #804000;
+	border-radius: 8px;
+	cursor: pointer;
+}
+#lang-toggle:hover {
+	background-color: #ffe0b0;
+}
