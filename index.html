@@ -12,7 +12,7 @@
 <meta name="author" content="MouseyPounds" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-<link rel="stylesheet" type="text/css" href="./stardew-predictor.css" />
+<link rel="stylesheet" type="text/css" href="./stardew-predictor.css?r=2" />
 <link rel="stylesheet" type="text/css" href="./wallpaper.css" />
 <link rel="stylesheet" type="text/css" href="./shirt.css" />
 <link rel="stylesheet" type="text/css" href="./cactis.css" />
@@ -329,7 +329,7 @@ Search Range: <select id="geode-search-range">
 <button id="geode-reset" type="button" class="browse">Reset Browsing</button>
 <button id="geode-next" type="button" class="browse">Next 100 &gt;</button>
 </div></fieldset>
-
+<p class="note" id="geode-plan-moved">The geode plan is in the &#10036; menu, under Geodes.</p>
 <output id="out-geode"> </output>
 </section>
 <section id="sec-krobus" class="tab-panel">
@@ -677,7 +677,54 @@ status.</p>
 <div id="month-grid"></div>
 <div id="month-detail"></div>
 </section>
-
+<section id="sec-geodes" class="tab-panel">
+<h3>Geodes</h3>
+<p class="intro" id="geode-plan-intro">Each item starts rated at its base sell price. Change any rating you care about; zero means it does not matter. Enter how many of each geode you are holding. The number beside each type is the sum of the ratings of the items that type can drop. On a tie, the plan spends the lower number and saves the higher one for a later opening that is worth more.</p>
+<p class="note" id="geode-plan-counter">Clint's mystery boxes advance this same counter, so opening one skips a row. Each card also shows what the next mystery boxes would give if you spend that slot on a box instead. Golden Mystery Boxes use Farming Mastery when the save has unlocked it. This plan only chooses among the geodes, artifact troves and golden coconuts you enter here.</p>
+<div class="mv-title gv-title"><span>Next opening:</span> <strong id="geode-next-num">—</strong></div>
+<p class="gv-mystery-status" id="gv-mystery-status"></p>
+<div id="geode-stock" class="geode-stock">
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_r"><span class="gv-name">Geode</span></span><input type="number" min="0" max="1000" step="1" id="stock-geode" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-geode">0</strong></span></label>
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_f"><span class="gv-name">Frozen Geode</span></span><input type="number" min="0" max="1000" step="1" id="stock-frozen" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-frozen">0</strong></span></label>
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_m"><span class="gv-name">Magma Geode</span></span><input type="number" min="0" max="1000" step="1" id="stock-magma" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-magma">0</strong></span></label>
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_o"><span class="gv-name">Omni Geode</span></span><input type="number" min="0" max="1000" step="1" id="stock-omni" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-omni">0</strong></span></label>
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_t"><span class="gv-name">Artifact Trove</span></span><input type="number" min="0" max="1000" step="1" id="stock-trove" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-trove">0</strong></span></label>
+<label class="gv-type"><span class="gv-type-top"><img src="blank.png" alt="" class="icon2x" id="geode_c"><span class="gv-name">Golden Coconut</span></span><input type="number" min="0" max="1000" step="1" id="stock-coconut" value="0"><span class="gv-pool"><span class="geode-can-give">can give</span> <strong id="type-value-coconut">0</strong></span></label>
+</div>
+<div class="gv-actions">
+<button type="button" id="geode-plan-go">Calculate</button>
+<button type="button" id="geode-plan-csv">Export plan</button>
+</div>
+<div id="geode-plan-result"></div>
+<h4 class="gv-heading">Upcoming openings</h4>
+<p class="gv-legend"><span class="gv-legend-pick">&nbsp;</span> <span>Plan pick</span> &middot; <span class="gv-badge">50</span> <span>Your rating</span> &middot; <img src="blank.png" alt="" class="icon" id="gunther"> <span>Needs donating to the museum</span> &middot; <img src="blank.png" alt="" class="icon" id="icon_b"> <span>Could be Qi Beans</span> &middot; <img src="blank.png" alt="" class="icon" id="icon_h"> <span>Could be the Golden Helmet</span> &middot; <img src="blank.png" alt="" class="icon" id="mbox_b"> <span>Mystery Box</span> &middot; <img src="blank.png" alt="" class="icon" id="mbox_g"> <span>Golden Mystery Box</span></p>
+<div class="gv-toolbar">
+<fieldset id="gv-buttons"><div class="buttons">
+<button id="gv-prev" type="button">&lt; Previous 28</button>
+<button id="gv-reset" type="button">Reset Browsing</button>
+<button id="gv-next" type="button">Next 28 &gt;</button>
+</div></fieldset>
+<div id="gv-track" class="gv-track">
+<span>Tracking next:</span>
+<button type="button" id="gv-track-minus" title="Opened one less">−</button>
+<strong id="gv-track-num">—</strong>
+<button type="button" id="gv-track-plus" title="Opened one more">+</button>
+<button type="button" id="gv-track-reset">From save</button>
+</div>
+</div>
+<div id="gv-upcoming"></div>
+<details class="fold" id="geode-importance">
+<summary><h3>Item importance</h3></summary>
+<p id="geode-csv-note">The CSV file uses English item names. Import only reads the item name and its importance.</p>
+<div class="buttons gv-import">
+<label><span>Filter</span> <input type="text" id="geode-priority-filter"></label>
+<button type="button" id="geode-priority-csv">Export ratings</button>
+<button type="button" id="geode-priority-import">Import ratings</button>
+<input type="file" id="geode-priority-file" accept=".csv,text/csv">
+</div>
+<div id="geode-priority-list"></div>
+</details>
+</section>
 </div>
 </div>
 </div>
@@ -761,6 +808,7 @@ Some images are cropped from in-game screenshots and their copyright is held by 
 </div>
 <script src="./i18n/nombres-es.js"></script>
 <script src="./i18n/i18n.js?r=8"></script>
+<script src="./geode-plan.js?r=6"></script>
 <script src="./month-view.js?r=3"></script>
 </body>
 </html>

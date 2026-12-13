@@ -625,6 +625,312 @@ img#sea_3 {
 .tabset.group-star.view-geodes > .tab-panels > #sec-geodes {
 	display: block !important;
 }
+img.icon2x {
+	width: 32px;
+	height: 32px;
+	background-image: url("./all_icons.png");
+	background-size: 256px 320px;
+	image-rendering: pixelated;
+	flex: none;
+}
+img.icon2x#geode_r { background-position: 0 -192px; }
+img.icon2x#geode_f { background-position: -32px -192px; }
+img.icon2x#geode_m { background-position: -64px -192px; }
+img.icon2x#geode_o { background-position: -96px -192px; }
+img.icon2x#geode_t { background-position: -64px -224px; }
+img.icon2x#geode_c { background-position: -160px -224px; }
+.gv-title strong {
+	font-size: 24px;
+}
+#sec-geodes .geode-stock {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 8px;
+	margin: 8px 0;
+}
+#sec-geodes .geode-stock label.gv-type {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 10px;
+	border: 1px solid #906030;
+	border-radius: 8px;
+	background: #fff;
+	min-width: 0;
+}
+.gv-type-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.gv-type .gv-name {
+	font-weight: bold;
+	color: #603000;
+	overflow-wrap: anywhere;
+}
+.gv-type input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	padding: 6px 8px;
+	font-size: 18px;
+	text-align: right;
+}
+.gv-pool {
+	font-size: 12px;
+	color: #7a5a30;
+}
+.gv-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 8px 0;
+}
+.gv-actions button {
+	padding: 6px 16px;
+	font-size: 15px;
+}
+#sec-geodes #geode-plan-result {
+	margin-bottom: 12px;
+}
+#geode-plan-list {
+	margin-top: 6px;
+}
+#geode-plan-list > summary {
+	cursor: pointer;
+	font-weight: bold;
+	color: #603000;
+}
+.gv-plan-table {
+	width: 100%;
+	margin-top: 6px;
+	border-collapse: collapse;
+	font-size: 13px;
+	background: #fff;
+}
+.gv-plan-table th,
+.gv-plan-table td {
+	padding: 3px 6px;
+	border: 1px solid #c8a878;
+	text-align: left;
+}
+.gv-plan-table th {
+	background: #603000;
+	color: #ffe0b0;
+}
+.gv-plan-table tr.gv-scored {
+	background: #f2fbef;
+}
+.gv-hero {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 8px;
+	padding: 10px 14px;
+	border: 2px solid #1d7a1d;
+	border-radius: 8px;
+	background: #f2fbef;
+	font-size: 16px;
+}
+.gv-hero-item {
+	margin-top: 2px;
+	font-size: 18px;
+	font-weight: bold;
+}
+.gv-hero-total {
+	margin-left: auto;
+	text-align: right;
+}
+#gv-upcoming {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 10px;
+	min-height: 4em;
+}
+.gv-card {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 10px 12px;
+	border: 1px solid #906030;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 14px;
+	line-height: 1.4;
+}
+.gv-card.current {
+	border: 2px solid #c06000;
+	background: #ffe0b0;
+}
+.gv-card.gv-planned {
+	border-color: #1d7a1d;
+	box-shadow: 0 0 0 1px #1d7a1d;
+}
+.gv-pick-label {
+	margin-left: auto;
+	padding: 1px 8px;
+	border-radius: 8px;
+	background: #1d7a1d;
+	color: #fff;
+	font-size: 12px;
+	font-weight: bold;
+}
+.gv-card-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-bottom: 5px;
+	border-bottom: 1px dashed #c8a878;
+}
+.gv-num {
+	font-size: 20px;
+	font-weight: bold;
+	color: #603000;
+}
+.gv-type-name {
+	font-weight: bold;
+}
+.gv-card > .gv-item {
+	font-size: 13px;
+	font-weight: bold;
+}
+.gv-held {
+	color: #7a5a30;
+}
+.gv-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 5px;
+	border-radius: 5px;
+}
+.gv-line .gv-item {
+	flex: 1;
+	min-width: 0;
+}
+.gv-line.gv-top {
+	background: #e3f4dc;
+	font-weight: bold;
+}
+.gv-line.gv-pick {
+	background: #d8f0d0;
+	box-shadow: inset 0 0 0 2px #1d7a1d;
+	font-weight: bold;
+}
+.gv-legend-pick {
+	display: inline-block;
+	width: 18px;
+	height: 14px;
+	border-radius: 4px;
+	background: #d8f0d0;
+	box-shadow: inset 0 0 0 2px #1d7a1d;
+	vertical-align: middle;
+}
+.gv-qty {
+	color: #7a5a30;
+}
+.gv-badge {
+	display: inline-block;
+	min-width: 1.8em;
+	padding: 1px 6px;
+	border-radius: 9px;
+	background: #1d7a1d;
+	color: #fff;
+	font-size: 12px;
+	font-weight: bold;
+	text-align: center;
+}
+.gv-card-head .gv-badge {
+	margin-left: auto;
+}
+.gv-heading {
+	margin: 16px 0 4px;
+	font-size: 17px;
+	color: #603000;
+}
+.gv-mystery-status {
+	margin: 4px 0 10px;
+	font-size: 14px;
+	color: #603000;
+}
+.gv-mbox {
+	margin-top: 4px;
+	padding-top: 5px;
+	border-top: 1px dashed #8a6a9a;
+}
+.gv-mbox-line {
+	background: #f6f0fa;
+}
+.gv-mbox-tag {
+	flex: none;
+	min-width: 4.8em;
+	color: #5a3d6b;
+	font-size: 12px;
+	font-weight: bold;
+}
+.gv-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+	margin: 8px 0;
+}
+#gv-buttons {
+	max-width: 40em;
+	margin: 0;
+	flex: 1 1 auto;
+}
+.gv-track {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border: 1px solid #906030;
+	border-radius: 8px;
+	background: #fff8e8;
+	font-size: 14px;
+	color: #603000;
+}
+.gv-track button {
+	min-width: 2em;
+	padding: 4px 10px;
+	font-size: 15px;
+	font-weight: bold;
+	cursor: pointer;
+}
+#gv-track-num {
+	min-width: 2.5em;
+	font-size: 20px;
+	text-align: center;
+}
+#geode-next-num.gv-ahead {
+	color: #1d7a1d;
+}
+.gv-now-label {
+	padding: 1px 8px;
+	border-radius: 8px;
+	background: #c06000;
+	color: #fff;
+	font-size: 12px;
+	font-weight: bold;
+}
+.gv-legend {
+	font-size: 13px;
+}
+.gv-import {
+	flex-wrap: wrap;
+	gap: 6px;
+}
+#sec-geodes .geode-priority-row {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: #fff8e8;
+}
 #month-layers {
 	margin: 8px 0 12px;
 }
