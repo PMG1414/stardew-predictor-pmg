@@ -21,7 +21,7 @@
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
 <script>window.jQuery || document.write('<script src="./jquery-3.2.1.min.js"><\/script>')</script>
 <script src="./cs-random.js"></script>
-<script src="./stardew-predictor.js?v=5.0.8"></script>
+<script src="./stardew-predictor.js?v=5.0.9"></script>
 <script src="./BigInteger.min.js"></script>
 <script src="./xxhash.min.js"></script>
 <script src="./pako.min.js"></script>
@@ -37,32 +37,33 @@
 <div id="header" class="panel">
 <button type="button" id="lang-toggle">Español</button>
 <h1>Stardew Predictor</h1>
-<h2 id="sec_about">About</h2>
-<p>This app simulates the random number generator used in <a href="https://stardewvalley.net/">Stardew Valley</a> and makes "predictions" about 
+<details class="fold" id="about">
+<summary><h2 id="sec_about">About</h2></summary>
+<p id="about-p1">This app simulates the random number generator used in <a href="https://stardewvalley.net/">Stardew Valley</a> and makes "predictions" about 
 the game after reading the save file. The information predicted includes special mine levels 
 (e.g. mushroom floor &amp; infestations), random items sold by some vendors, results from cracking geodes, the train schedule, and more.
 A useful companion tool is <a href="https://www.nexusmods.com/stardewvalley/mods/6614">BlaDe's Map Predictor</a> which handles things such as artifact digging, giant crops, and mine ladders.</p>
-<p>Most changed &amp; added content from version 1.6 is supported. <span class="strong note">While the app tries to detect the version in the save and use
+<p id="about-p2">Most changed &amp; added content from version 1.6 is supported. <span class="strong note">While the app tries to detect the version in the save and use
 prediction logic specific to that version, it will spoil some new features regardless. You have been warned.</span> </p>
-<p>The app is written in Javascript and uses <a href="https://jquery.com/">jQuery</a>, <a href="https://github.com/peterolson/BigInteger.js">BigInteger.js</a>, <a href="https://github.com/pierrec/js-xxhash">JS xxHash</a>, <a href="https://github.com/substack/semver-compare">semver-compare</a>, and <a href="https://github.com/nodeca/pako">pako</a>; it is hosted on GitHub Pages at <a href="https://mouseypounds.github.io/stardew-predictor/">https://mouseypounds.github.io/stardew-predictor/</a> and the source code repository is <a href="https://github.com/MouseyPounds/stardew-predictor">https://github.com/MouseyPounds/stardew-predictor</a>. 
+<p id="about-p3">The app is written in Javascript and uses <a href="https://jquery.com/">jQuery</a>, <a href="https://github.com/peterolson/BigInteger.js">BigInteger.js</a>, <a href="https://github.com/pierrec/js-xxhash">JS xxHash</a>, <a href="https://github.com/substack/semver-compare">semver-compare</a>, and <a href="https://github.com/nodeca/pako">pako</a>; it is hosted on GitHub Pages at <a href="https://mouseypounds.github.io/stardew-predictor/">https://mouseypounds.github.io/stardew-predictor/</a> and the source code repository is <a href="https://github.com/MouseyPounds/stardew-predictor">https://github.com/MouseyPounds/stardew-predictor</a>. 
 Please report any bugs, suggestions, or other feedback to <a href="https://forums.stardewvalley.net/threads/web-apps-stardew-checkup-predictor-and-fair-helper.28393/">the topic in the Stardew official forums</a> or to <span class="code">@mouseypounds</span> on Discord.</p>
+</details>
 </div>
 
 <div id="input-container" class="panel">
 <h2 id="sec_save_file">Save File</h2>
 <p>Select a save file to check: <input type="file" id="file_select" /></p>
-<p>Please use the full save file named with your farmer's name (or farm name) and an ID number (e.g. <span class="path">Fred_148093307</span>); do not use the <span class="path">SaveGameInfo</span> file as it does not contain all the necessary information.
-<p>Default save file locations are:
+<h3 id="advanced_usage">Advanced Usage</h3>
+<div id="advanced_param" class="collapsible">
+<button id="advanced_toggle" type="button">Show</button>
+<div class="initial_hide">
+<p id="save-file-hint">Please use the full save file named with your farmer's name (or farm name) and an ID number (e.g. <span class="path">Fred_148093307</span>); do not use the <span class="path">SaveGameInfo</span> file as it does not contain all the necessary information.</p>
+<p id="save-locations">Default save file locations are:</p>
 <ul><li>Windows: <span class="path">%AppData%\StardewValley\Saves\</span></li>
 <li>Mac OSX &amp; Linux: <span class="path">~/.config/StardewValley/Saves/</span></li>
 <li>Proton Steam (Ubuntu): <span class="path">~/.steam/debian-installation/steamapps/compatdata/413150/pfx/drive_c/users/steamuser/AppData/Roaming/StardewValley/Saves/</span></li>
 </ul>
-
-<h3 id="advanced_usage">Advanced Usage</h3>
-<div id="advanced_param" class="collapsible">
-<p>The vast majority of players will just load their save above and not worry about anything else. However occasionally someone may want to check out certain game seeds and/or override some of the values in their save. This is done by adding URL parameters which are explained below.</p>
-<button id="advanced_toggle" type="button">Show</button>
-<div class="initial_hide">
+<p id="advanced-intro">The vast majority of players will just load their save above and not worry about anything else. However occasionally someone may want to check out certain game seeds and/or override some of the values in their save. This is done by adding URL parameters which are explained below.</p>
 <p>Valid URL parameters are listed below; each can be set via either a descriptive long name or a short abbreviation (neither of which are case-sensitive.) As an example, if one wanted to run Predictor with a game seed of <span class="code">42069</span>, set the days played to <span class="code">250</span>, and mark the desert as unlocked they could use the following URL:<br/><span class="code" id="advanced_example">?id=42069&amp;dp=250&amp;desertunlocked=1</span>
 <p>The URL for the current prediction with all non-default parameters set (useful for sharing) is:<br/><span class="code" id="share_URL">(N/A)</span>
 <table class="output"><tr><th>Long Name</th><th>Abbreviation</th><th>Type</th><th>Description</th></tr>
@@ -111,12 +112,20 @@ Please report any bugs, suggestions, or other feedback to <a href="https://forum
 <h2 id="sec_results">Results</h2>
 <p class="note" id="results-note"></p>
 <output id="out-summary"> </output>
-<div id="tabset-div" class="tabset">
+<div id="group-bar" class="group-bar">
+<button type="button" data-group="star" class="active">&#10036;</button>
+<button type="button" data-group="calendar">Calendar</button>
+<button type="button" data-group="daily">Daily list</button>
+<button type="button" data-group="once">Once per save</button>
+<button type="button" data-group="activity">When you do it</button>
+<button type="button" data-group="yearly">Once a year</button>
+</div>
+<div id="tabset-div" class="tabset grouped group-star">
 <input type="radio" name="tabset" id="tab-book" checked>
 <label for="tab-book">Bookseller<br/>&nbsp;</label>
 <input type="radio" name="tabset" id="tab-cj">
 <label for="tab-cj">Calico<br/>Jack</label>
-<input type="radio" name="tabset" id="tab-crane" checked>
+<input type="radio" name="tabset" id="tab-crane">
 <label for="tab-crane">Crane<br/>Game</label>
 <input type="radio" name="tabset" id="tab-makeover" >
 <label for="tab-makeover">Desert<br/>Festival</label>
@@ -158,6 +167,7 @@ Please report any bugs, suggestions, or other feedback to <a href="https://forum
 <label for="tab-greenrain">Weather<br/>&nbsp;</label>
 <input type="radio" name="tabset" id="tab-winterstar" >
 <label for="tab-winterstar">Winter<br/>Star</label>
+<div id="view-bar"><button type="button" data-view="month" class="active">Calendar</button><button type="button" data-view="geodes">Geodes</button></div>
 <div class="tab-panels">
 <section id="sec-book" class="tab-panel">
 <h3>Bookseller</h3>
@@ -315,12 +325,11 @@ Search Range: <select id="geode-search-range">
 <input type="checkbox" id="geode-search-all"> Start search from first geode instead of current geode
 </fieldset>
 <fieldset id="geode-buttons"><div class="buttons">
-<button id="geode-prev-100" type="button" class="browse">&lt;&lt; Previous 100</button>
-<button id="geode-prev" type="button" class="browse">&lt; Previous 20</button>
+<button id="geode-prev" type="button" class="browse">&lt; Previous 100</button>
 <button id="geode-reset" type="button" class="browse">Reset Browsing</button>
-<button id="geode-next" type="button" class="browse">Next 20 &gt;</button>
-<button id="geode-next-100" type="button" class="browse">Next 100 &gt;&gt;</button>
+<button id="geode-next" type="button" class="browse">Next 100 &gt;</button>
 </div></fieldset>
+
 <output id="out-geode"> </output>
 </section>
 <section id="sec-krobus" class="tab-panel">
@@ -642,13 +651,41 @@ status.</p>
 </div></fieldset>
 <output id="out-winterstar"> </output>
 </section>
+<section id="sec-month" class="tab-panel">
+<h3>Calendar</h3>
+<p class="intro" id="month-intro">This month brings together the calendar predictions: the crane game, garbage cans, mines, night events, statue blessings, trains, and weather, plus festivals, birthdays, and the days the bookseller visits. Uncheck a source to hide it. Click a day to read it below. The original tabs keep their full tables. Kent has no birthday in year 1. Leo appears only after he has moved to the valley.</p>
+<div id="month-layers">
+<label><input type="checkbox" data-layer="weather" checked><img src="blank.png" alt="" class="icon" id="w_sun"><img src="blank.png" alt="" class="icon" id="w_rain"><span>Weather</span></label>
+<label><input type="checkbox" data-layer="festival" checked><span class="mv-swatch festival"></span><span>Festivals</span></label>
+<label><input type="checkbox" data-layer="birthday" checked><span class="mv-swatch birthday"></span><span>Birthdays</span></label>
+<label><input type="checkbox" data-layer="bookseller" checked><span class="mv-swatch bookseller"></span><span>Bookseller</span></label>
+<label><input type="checkbox" data-layer="night" checked><img src="blank.png" alt="" class="event" id="event_f"><span>Night Events</span></label>
+<label><input type="checkbox" data-layer="train" checked><img src="blank.png" alt="" class="event" id="train"><span>Trains</span></label>
+<label><input type="checkbox" data-layer="crane" checked><img src="blank.png" alt="" class="tall" id="movie_gs"><span>Crane Game</span></label>
+<label><input type="checkbox" data-layer="mines" checked><img src="blank.png" alt="" class="small-icon" id="icon_m"><img src="blank.png" alt="" class="small-icon" id="icon_i"><img src="blank.png" alt="" class="small-icon" id="icon_s"><img src="blank.png" alt="" class="small-icon" id="icon_q"><img src="blank.png" alt="" class="small-icon" id="icon_d"><span>Mines</span></label>
+<label><input type="checkbox" data-layer="statue" checked><img src="blank.png" alt="" class="icon" id="bless_r"><img src="blank.png" alt="" class="icon" id="bless_nr"><span>Statue of Blessings</span></label>
+<label><input type="checkbox" data-layer="dwarf" checked><img src="blank.png" alt="" class="icon" id="bless_d1"><img src="blank.png" alt="" class="icon" id="bless_d2"><span>Statue of the Dwarf King</span></label>
+<label><input type="checkbox" data-layer="trash" checked><span class="mv-swatch trash"></span><span>Garbage Cans</span></label>
+</div>
+<fieldset id="month-buttons"><div class="buttons">
+<button id="month-prev-year" type="button">&lt;&lt; Previous Year</button>
+<button id="month-prev-month" type="button">&lt; Previous Month</button>
+<button id="month-reset" type="button">Reset Calendar</button>
+<button id="month-next-month" type="button">Next Month &gt;</button>
+<button id="month-next-year" type="button">Next Year &gt;&gt;</button>
+</div></fieldset>
+<div id="month-grid"></div>
+<div id="month-detail"></div>
+</section>
+
 </div>
 </div>
 </div>
 
 <div id="changelog" class="panel">
 <noscript><span class="error">Javascript appears to be unsupported by or disabled in your browser. Stardew Predictor will not work without it.</span></noscript>
-<h2 id="sec_changelog">Changelog</h2>
+<details class="fold" id="changelog-fold">
+<summary><h2 id="sec_changelog">Changelog</h2></summary>
 <ul>
 <li>20 Apr  2024 - v5.0.8 - Fixed advanced usage breaking after last update; better mp sanity-checking</li>
 <li>18 Apr  2024 - v5.0.7 - One more seed overflow fix, changes for patch 1.6.4, support for compressed Switch saves</li>
@@ -702,6 +739,7 @@ status.</p>
 <li> 4 July 2017 - v0.5   - Alpha Testing</li>
 </ul>
 </div>
+</details>
 </div>
 
 <div id="footer" class="panel">
@@ -723,5 +761,6 @@ Some images are cropped from in-game screenshots and their copyright is held by 
 </div>
 <script src="./i18n/nombres-es.js"></script>
 <script src="./i18n/i18n.js?r=8"></script>
+<script src="./month-view.js?r=3"></script>
 </body>
 </html>
