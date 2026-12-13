@@ -34,6 +34,72 @@ h3 {
 #footer {
 	padding-right: 12px;
 }
+#lang-toggle {
+	float: right;
+	margin: 4px 8px 0 12px;
+	padding: 6px 14px;
+	font-weight: bold;
+	font-size: 16px;
+	color: #603000;
+	background-color: #eecc99;
+	border: 2px solid #804000;
+	border-radius: 8px;
+	cursor: pointer;
+}
+#lang-toggle:hover {
+	background-color: #ffe0b0;
+}
+.fold > summary {
+	cursor: pointer;
+}
+.fold > summary > h2,
+.fold > summary > h3 {
+	display: inline-block;
+	margin: 0.3em 0;
+}
+.geode-stock label {
+	display: inline-block;
+	margin: 4px 14px 4px 0;
+}
+.geode-stock input,
+.geode-priority-row input {
+	width: 4.2em;
+}
+.geode-can-give {
+	margin-left: 4px;
+}
+.geode-priorities {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 4px 18px;
+}
+.geode-priority-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.geode-priority-row .item {
+	flex: 1;
+}
+#geode-priority-file {
+	display: none;
+}
+#geode-priority-list {
+	margin-top: 8px;
+}
+#geode-plan-result {
+	max-height: 420px;
+	overflow: auto;
+	margin-top: 8px;
+}
+td.geode-pick {
+	box-shadow: inset 0 0 0 3px #1d7a1d;
+	font-weight: bold;
+}
+#geode-plan-result table {
+	margin-top: 8px;
+}
 #input-container { display: none; }
 #output-container { 
 	display: none;
@@ -584,21 +650,42 @@ img#sea_3 {
 	background: #eecc99;
 	color: #603000;
 }
+.tabset.grouped {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 4px;
+}
+.tabset.grouped > input[type="radio"] {
+	display: none;
+}
 .tabset.grouped > label {
 	display: none;
 }
 .tabset.grouped > label.group-on {
 	display: inline-block;
+	flex: 0 1 auto;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+.tabset.grouped > #view-bar,
+.tabset.grouped > .tab-panels {
+	flex: 1 1 100%;
+	width: 100%;
+	box-sizing: border-box;
 }
 #view-bar {
 	display: none;
 }
 .tabset.group-star #view-bar {
-	display: block;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 4px;
 }
 #view-bar button {
 	display: inline-block;
-	margin-right: 4px;
+	margin-right: 0;
 	padding: 8px 12px;
 	border: 1px solid #906030;
 	border-bottom: 0;
@@ -1189,6 +1276,15 @@ img.icon2x#geode_c { background-position: -160px -224px; }
 	.mv-day {
 		min-height: 0;
 	}
+	.tabset > label,
+	#view-bar button {
+		font-size: 16px;
+		padding: 7px 10px;
+	}
+	.group-bar button {
+		font-size: 15px;
+		padding: 7px 12px;
+	}
 }
 @media (max-width: 520px) {
 	.mv-grid {
@@ -1212,6 +1308,19 @@ img.icon2x#geode_c { background-position: -160px -224px; }
 	.tab-panel {
 		padding: 10px;
 	}
+	.tabset > label,
+	#view-bar button {
+		font-size: 14px;
+		padding: 6px 8px;
+		line-height: 1.2;
+	}
+	.group-bar {
+		gap: 4px;
+	}
+	.group-bar button {
+		font-size: 14px;
+		padding: 6px 10px;
+	}
 }
 @media (max-width: 380px) {
 	#sec-geodes .geode-stock {
@@ -1219,5 +1328,10 @@ img.icon2x#geode_c { background-position: -160px -224px; }
 	}
 	#gv-upcoming {
 		grid-template-columns: 1fr;
+	}
+	.tabset > label,
+	#view-bar button {
+		font-size: 13px;
+		padding: 5px 7px;
 	}
 }
